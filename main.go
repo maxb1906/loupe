@@ -1,6 +1,6 @@
 // Loupe — diagnostic des lenteurs au démarrage, des écrans bleus et de la
 // consommation en arrière-plan (lecture seule). Sans argument : interface
-// graphique ; avec une commande : CLI conforme au contrat Établi.
+// graphique ; avec une commande : CLI conforme au contrat suite v2 (socle).
 package main
 
 import (
