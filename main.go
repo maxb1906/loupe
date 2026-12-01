@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/maxb1906/etabli/loupe/internal/diag"
+	"github.com/maxb1906/loupe/internal/diag"
 	"github.com/maxb1906/socle/v2/cli"
 	i18n "github.com/maxb1906/socle/v2/i18n/named"
 	"github.com/maxb1906/socle/v2/suite"

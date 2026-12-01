@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux — vet, tests, compilation croisée
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make fmt-check vet
+      - run: go test -race ./...
+      - run: make build-all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loupe-windows
+          path: dist/
+
+  windows:
+    name: Windows — tests, intégration, conformité suite v2
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Tests d'intégration (API Windows réelles)
+        run: go test -tags integration -count=1 ./...
+      - name: Conformité au contrat suite v2 sur l'exe compilé
+        shell: bash
+        run: |
+          CGO_ENABLED=0 go build -trimpath -tags desktop,production -o loupe.exe .
+          go run github.com/maxb1906/socle/v2/cmd/suitecheck -tool loupe -- ./loupe.exe
+      - name: Fumée CLI
+        shell: bash
+        run: |
+          set +e
+          ./loupe.exe diagnose --out out --quiet; code=$?
+          set -e
+          if [ $code -gt 2 ]; then echo "code $code"; exit 1; fi
+          test -f out/result.json && test -f out/report.html

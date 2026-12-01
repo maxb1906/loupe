@@ -3,7 +3,7 @@ package collect
 import (
 	"encoding/json"
 
-	"github.com/maxb1906/etabli/loupe/internal/rules"
+	"github.com/maxb1906/loupe/internal/rules"
 	"github.com/maxb1906/socle/v2/suite"
 )
 

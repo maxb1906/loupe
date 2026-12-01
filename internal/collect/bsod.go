@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/maxb1906/etabli/loupe/internal/minidump"
+	"github.com/maxb1906/loupe/internal/minidump"
 	"github.com/maxb1906/socle/v2/suite"
 )
 

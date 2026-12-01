@@ -1,0 +1,25 @@
+version: 2
+project_name: loupe
+builds:
+  - id: loupe
+    main: .
+    binary: loupe
+    env: [CGO_ENABLED=0]
+    goos: [windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    tags: [desktop, production]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+archives:
+  - formats: [zip]
+    name_template: "loupe_{{ .Version }}_windows_{{ .Arch }}"
+    files: [LICENSE, README.md, README.en.md]
+checksum:
+  name_template: SHA256SUMS
+release:
+  prerelease: auto
+  name_template: "Loupe {{ .Version }}"
+  footer: |
+    **Windows** : téléchargez `loupe_{{ .Version }}_windows_amd64.zip` (ou arm64), décompressez-le et lancez `loupe.exe`.
+    Loupe fait partie de la suite de dépannage **Casse** (console `casse.exe`, bundles `casse-suite` et `suite-complete`).
+    Vérifiez l'intégrité avec `SHA256SUMS`. Loupe ne modifie jamais le poste.
