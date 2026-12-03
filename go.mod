@@ -39,5 +39,3 @@ require (
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 )
-
-replace github.com/maxb1906/socle/v2 => ../socle
