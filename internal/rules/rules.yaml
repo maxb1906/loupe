@@ -248,6 +248,104 @@
     fr: ["Voir les plantages d'applications et les échecs de mises à jour"]
     en: ["See application crashes and update failures"]
 
+# --- Plantages d'applications, Office, GPU (pistes lot casse) ---------------
+- id: apps.crash.module
+  si: "applis.plantages[module_tiers=true].occurrences >= 2"
+  gravite: haute
+  titre:
+    fr: "{appli} plante dans le module {module} ({occurrences} fois, {code} {code_texte})"
+    nl: "{appli} crasht in module {module} ({occurrences} keer, {code})"
+    en: "{appli} crashes in module {module} ({occurrences} times, {code})"
+  pistes:
+    fr: ["Le module fautif n'est pas Windows : mettre à jour ou retirer le logiciel qui le fournit (complément, antivirus, pilote, codec)", "Si c'est un complément Office : démarrer l'application en mode sans échec (/safe) pour confirmer"]
+    nl: ["De foutieve module is geen Windows-onderdeel: werk de software die hem levert bij of verwijder ze (invoegtoepassing, antivirus, stuurprogramma, codec)", "Bij een Office-invoegtoepassing: start de toepassing in veilige modus (/safe) om te bevestigen"]
+    en: ["The faulting module is not part of Windows: update or remove the software providing it (add-in, antivirus, driver, codec)", "For an Office add-in: start the application in safe mode (/safe) to confirm"]
+
+- id: apps.crash.recurrent
+  si: "applis.plantages[module_tiers=false].occurrences >= 3"
+  gravite: moyenne
+  titre:
+    fr: "{appli} {version} a planté {occurrences} fois ({code} {code_texte})"
+    nl: "{appli} {version} is {occurrences} keer gecrasht ({code})"
+    en: "{appli} {version} crashed {occurrences} times ({code})"
+  pistes:
+    fr: ["Mettre à jour ou réparer l'application", "0xc0000005 / 0xc0000374 : souvent un complément ou la mémoire ; 0xe0434352 : composant .NET (voir le journal Application, source .NET Runtime)"]
+    nl: ["Werk de toepassing bij of herstel ze", "0xc0000005 / 0xc0000374: vaak een invoegtoepassing of het geheugen; 0xe0434352: .NET-onderdeel (zie logboek Toepassing, bron .NET Runtime)"]
+    en: ["Update or repair the application", "0xc0000005 / 0xc0000374: often an add-in or memory; 0xe0434352: .NET component (see the Application log, source .NET Runtime)"]
+
+- id: apps.hang.recurrent
+  si: "applis.blocages.occurrences >= 3"
+  gravite: moyenne
+  titre:
+    fr: "{appli} se fige régulièrement ({occurrences} blocages)"
+    nl: "{appli} loopt regelmatig vast ({occurrences} keer)"
+    en: "{appli} freezes regularly ({occurrences} hangs)"
+  pistes:
+    fr: ["Vérifier les lecteurs réseau et fichiers ouverts depuis un partage (Raccord)", "Mettre à jour l'application et ses compléments"]
+    nl: ["Controleer netwerkstations en bestanden die vanaf een share geopend zijn (Raccord)", "Werk de toepassing en haar invoegtoepassingen bij"]
+    en: ["Check network drives and files opened from a share (Raccord)", "Update the application and its add-ins"]
+
+- id: office.addin.slow
+  si: "applis.complements_outlook.max_ms > 1000"
+  gravite: moyenne
+  titre:
+    fr: "Le complément Outlook {nom} met jusqu'à {max_s} s à se charger"
+    nl: "De Outlook-invoegtoepassing {nom} doet tot {max_s} s over het laden"
+    en: "Outlook add-in {nom} takes up to {max_s} s to load"
+  pistes:
+    fr: ["Mettre à jour ou désactiver le complément (Fichier > Options > Compléments)", "Bilan Office complet : Plumier"]
+    nl: ["Werk de invoegtoepassing bij of schakel ze uit (Bestand > Opties > Invoegtoepassingen)", "Volledige Office-controle: Plumier"]
+    en: ["Update or disable the add-in (File > Options > Add-ins)", "Full Office check: Plumier"]
+  renvoi: "plumier"
+
+- id: office.addin.disabled
+  si: "applis.complements_desactives > 0"
+  gravite: basse
+  titre:
+    fr: "{valeur} complément(s) Office désactivé(s) par Office après des plantages"
+    nl: "{valeur} Office-invoegtoepassing(en) door Office uitgeschakeld na crashes"
+    en: "{valeur} Office add-in(s) disabled by Office after crashes"
+  pistes:
+    fr: ["Fichier > Options > Compléments > Éléments désactivés : réactiver seulement après mise à jour du complément"]
+    nl: ["Bestand > Opties > Invoegtoepassingen > Uitgeschakelde items: pas opnieuw inschakelen na bijwerken"]
+    en: ["File > Options > Add-ins > Disabled Items: re-enable only after updating the add-in"]
+
+- id: gpu.tdr
+  si: "applis.tdr >= 2"
+  gravite: haute
+  titre:
+    fr: "Le pilote graphique a cessé de répondre {valeur} fois (écran noir puis rétabli)"
+    nl: "Het grafische stuurprogramma reageerde {valeur} keer niet meer (zwart scherm, daarna hersteld)"
+    en: "The display driver stopped responding {valeur} times (black screen, then recovered)"
+  pistes:
+    fr: ["Installer le pilote graphique du constructeur du PC (pas seulement Windows Update)", "Vérifier la température et l'alimentation (Rodage)", "Docks et écrans externes : Mire"]
+    nl: ["Installeer het grafische stuurprogramma van de pc-fabrikant (niet alleen via Windows Update)", "Controleer temperatuur en voeding (Rodage)", "Docks en externe schermen: Mire"]
+    en: ["Install the PC manufacturer's graphics driver (not only Windows Update)", "Check temperature and power (Rodage)", "Docks and external displays: Mire"]
+
+- id: gpu.driver.old
+  si: "applis.gpu[fabricant!=Microsoft].age_pilote_jours > 730"
+  gravite: basse
+  titre:
+    fr: "Pilote graphique {nom} ancien ({pilote}, {valeur} jours)"
+    nl: "Oud grafisch stuurprogramma {nom} ({pilote}, {valeur} dagen)"
+    en: "Old graphics driver {nom} ({pilote}, {valeur} days)"
+  pistes:
+    fr: ["Mettre à jour depuis le site du constructeur du PC"]
+    nl: ["Bijwerken via de website van de pc-fabrikant"]
+    en: ["Update from the PC manufacturer's website"]
+
+- id: update.correlation
+  si: "applis.correlations.changements != \"\""
+  gravite: moyenne
+  titre:
+    fr: "{nom} : problèmes apparus dans les 3 jours suivant {changements}"
+    nl: "{nom}: problemen begonnen binnen 3 dagen na {changements}"
+    en: "{nom}: problems started within 3 days after {changements}"
+  pistes:
+    fr: ["Vérifier si la mise à jour ou le pilote est en cause : désinstaller la mise à jour ou revenir au pilote précédent, puis observer", "Corrélation temporelle seulement : à confirmer"]
+    nl: ["Ga na of de update of het stuurprogramma de oorzaak is: verwijder de update of zet het vorige stuurprogramma terug en observeer", "Enkel samenvallen in de tijd: te bevestigen"]
+    en: ["Check whether the update or driver is the cause: uninstall the update or roll back the driver, then observe", "Time correlation only: to be confirmed"]
+
 # --- Consommation ----------------------------------------------------------
 - id: memoire.engagee
   si: "conso.memoire.engagement_pct > 90"

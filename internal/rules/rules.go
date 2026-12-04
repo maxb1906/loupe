@@ -8,6 +8,8 @@
 //     pistes: {fr: ["…"], en: ["…"]}
 //     renvoi: "purge:cache.wu"
 //
+// Le néerlandais (nl) est facultatif : à défaut, l'anglais est repris.
+//
 // Syntaxe de « si » : <chemin> <op> <valeur>, ou count(<chemin>) <op> <n>.
 // Le chemin parcourt les données (noms JSON) ; quand il traverse une liste,
 // la règle est évaluée pour chaque élément et produit une conclusion par
@@ -356,16 +358,20 @@ func (r Rule) finding(key string, vars map[string]string) suite.Finding {
 	}
 	f := suite.Finding{
 		ID: id, Severity: r.sev, Link: r.Renvoi, Params: vars,
-		Title: suite.T(i18n.Format(r.Titre["fr"], vars), i18n.Format(r.Titre["en"], vars)),
+		Title: suite.T3(i18n.Format(r.Titre["fr"], vars), i18n.Format(nlOr(r.Titre["nl"], r.Titre["en"]), vars), i18n.Format(r.Titre["en"], vars)),
 	}
-	var fr, en []string
-	for _, p := range r.Pistes["fr"] {
-		fr = append(fr, i18n.Format(p, vars))
+	hint := func(lang string) string {
+		ps := r.Pistes[lang]
+		if lang == "nl" && len(ps) == 0 {
+			ps = r.Pistes["en"]
+		}
+		var out []string
+		for _, p := range ps {
+			out = append(out, i18n.Format(p, vars))
+		}
+		return strings.Join(out, "\n")
 	}
-	for _, p := range r.Pistes["en"] {
-		en = append(en, i18n.Format(p, vars))
-	}
-	f.Hint = suite.T(strings.Join(fr, "\n"), strings.Join(en, "\n"))
+	f.Hint = suite.T3(hint("fr"), hint("nl"), hint("en"))
 	return f
 }
 
@@ -394,4 +400,12 @@ func templateVars(ctx map[string]any) map[string]string {
 		}
 	}
 	return vars
+}
+
+// nlOr renvoie le texte néerlandais, ou l'anglais s'il manque (anciennes règles).
+func nlOr(nl, en string) string {
+	if nl != "" {
+		return nl
+	}
+	return en
 }

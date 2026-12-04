@@ -18,7 +18,7 @@ func TestContractAndCatalog(t *testing.T) {
 		t.Fatal(code)
 	}
 	var info cli.Info
-	if err := json.Unmarshal(out.Bytes(), &info); err != nil || info.Tool != "loupe" || info.Writes || len(info.Commands) != 2 {
+	if err := json.Unmarshal(out.Bytes(), &info); err != nil || info.Tool != "loupe" || info.Writes || len(info.Commands) != 3 {
 		t.Fatal(info, err)
 	}
 	if p := tool.Bundle.Problems(); len(p) > 0 {

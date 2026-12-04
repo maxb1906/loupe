@@ -36,6 +36,14 @@ func newTool() *cli.Tool {
 			Run: runDiagnose,
 		},
 		{
+			Name: "crashes", Output: true, Risk: cli.RiskNone, Admin: suite.AdminNo,
+			Desc: suite.T3("Plantages et blocages d'applications, compléments Office, pilote graphique, corrélation avec les mises à jour", "Crashes en vastlopers van toepassingen, Office-invoegtoepassingen, grafisch stuurprogramma, verband met updates", "Application crashes and hangs, Office add-ins, display driver, correlation with updates"),
+			Flags: []cli.FlagSpec{
+				{Name: "days", Kind: "int", Desc: suite.T3("période analysée en jours (défaut 30)", "periode in dagen (standaard 30)", "period in days (default 30)")},
+			},
+			Run: runCrashes,
+		},
+		{
 			Name: "compare", Output: true, Risk: cli.RiskNone, Admin: suite.AdminNo, Args: "<avant/result.json> <apres/result.json>",
 			Desc: suite.T3("Compare deux diagnostics (avant / après intervention)", "Twee diagnoses vergelijken (voor / na)", "Compare two diagnoses (before / after)"),
 			Run:  runCompare,
@@ -65,6 +73,14 @@ func runDiagnose(c *cli.Context) (*cli.Outcome, error) {
 		return nil, err
 	}
 	return diag.Outcome(d, c.Lang), nil
+}
+
+func runCrashes(c *cli.Context) (*cli.Outcome, error) {
+	days := c.Opts.Int("days", 30)
+	if days < 1 || days > 365 {
+		return nil, fmt.Errorf("--days : 1 à 365")
+	}
+	return diag.CrashesOutcome(diag.Crashes(c, days), c.Lang), nil
 }
 
 func runCompare(c *cli.Context) (*cli.Outcome, error) {

@@ -68,3 +68,13 @@ func TestCompare(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCrashesOutcome(t *testing.T) {
+	d := &collect.Diagnosis{PeriodeJours: 30, Applis: collect.Apps{Plantages: []collect.AppFault{{Appli: "a.exe", Code: "c0000005", Occurrences: 3}}}}
+	for _, lang := range []string{"fr", "nl", "en"} {
+		o := CrashesOutcome(d, lang)
+		if o.Report == nil || len(o.Report.Sections) != 1 || o.Summary[0].NL == "" {
+			t.Fatal(lang)
+		}
+	}
+}

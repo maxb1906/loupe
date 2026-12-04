@@ -34,6 +34,7 @@ func Run(ctx context.Context, o Options) (*collect.Diagnosis, error) {
 		Ctx: ctx, Events: winutil.SystemEvents(), Reg: winutil.SystemRegistry(), Run: winutil.ExecRunner{}, Sys: collect.NewSystem(),
 		Now: time.Now(), Admin: winutil.IsAdmin(), Days: o.Days, SampleMinutes: o.SampleMinutes,
 		ArtefactDir: o.ArtefactDir, TempDir: os.TempDir(), Debugger: winutil.FindBeside("cdb.exe", "kd.exe"), Progress: o.Progress,
+		WERDirs: collect.WERDirs(),
 	}
 	return collect.Diagnose(env, rules.Builtin())
 }
@@ -108,7 +109,7 @@ func Report(d *collect.Diagnosis, lang string) *report.Document {
 	t := tr{lang}
 	doc := &report.Document{Title: t.s("Diagnostic du poste", "Computer diagnosis"),
 		Subtitle: t.s(fmt.Sprintf("Démarrage, session, instabilité et consommation — %d derniers jours", d.PeriodeJours), fmt.Sprintf("Boot, logon, stability and resource usage — last %d days", d.PeriodeJours))}
-	doc.Sections = append(doc.Sections, bootSection(t, d), logonSection(t, d), bsodSection(t, d), relSection(t, d), procSection(t, d), powerSection(t, d))
+	doc.Sections = append(doc.Sections, bootSection(t, d), logonSection(t, d), bsodSection(t, d), relSection(t, d), appsSection(t, d), procSection(t, d), powerSection(t, d))
 	return doc
 }
 
@@ -288,6 +289,92 @@ func relSection(t tr, d *collect.Diagnosis) report.Section {
 		s.Blocks = append(s.Blocks, report.TableBlock([]string{"Date", t.s("Mise à jour", "Update"), "Message"}, rows))
 	}
 	return s
+}
+
+// s3 choisit le texte FR, NL ou EN.
+func (t tr) s3(fr, nl, en string) string {
+	switch t.lang {
+	case "nl":
+		return nl
+	case "en":
+		return en
+	}
+	return fr
+}
+
+func appsSection(t tr, d *collect.Diagnosis) report.Section {
+	a := d.Applis
+	s := report.Section{ID: "apps", Title: t.s3("Plantages d'applications, Office et affichage", "Crashes van toepassingen, Office en beeldscherm", "Application crashes, Office and display")}
+	s.Blocks = append(s.Blocks, report.KVBlock(
+		t.s3("Rapports WER conservés", "Bewaarde WER-rapporten", "Stored WER reports"), fmt.Sprint(a.RapportsWER),
+		t.s3("Pilote graphique réinitialisé (TDR)", "Grafisch stuurprogramma hersteld (TDR)", "Display driver reset (TDR)"), fmt.Sprint(a.TDR),
+		t.s3("Compléments Office désactivés", "Uitgeschakelde Office-invoegtoepassingen", "Disabled Office add-ins"), fmt.Sprint(a.Desactives)))
+	var rows [][]string
+	add := func(kind string, fs []collect.AppFault) {
+		for i, f := range fs {
+			if i >= 20 {
+				break
+			}
+			rows = append(rows, []string{kind, f.Appli + " " + f.Version, f.Module + " " + f.ModuleVer, strings.TrimSpace("0x" + f.Code + " " + f.CodeTexte), fmt.Sprint(f.Occurrences), date(f.Premiere), date(f.Derniere)})
+		}
+	}
+	add(t.s3("plantage", "crash", "crash"), a.Plantages)
+	add(t.s3("blocage", "vastgelopen", "hang"), a.Blocages)
+	if len(rows) > 0 {
+		s.Blocks = append(s.Blocks, report.TableBlock([]string{t.s3("Type", "Type", "Type"), "Application", "Module", t.s3("Exception", "Uitzondering", "Exception"),
+			t.s3("Nombre", "Aantal", "Count"), t.s3("Premier", "Eerste", "First"), t.s3("Dernier", "Laatste", "Last")}, rows))
+	}
+	rows = nil
+	for _, x := range a.Complements {
+		rows = append(rows, []string{x.Nom, fmt.Sprintf("%.1f s", float64(x.MaxMs)/1000), fmt.Sprint(x.Occurrences)})
+	}
+	if len(rows) > 0 {
+		s.Blocks = append(s.Blocks, report.TableBlock([]string{t.s3("Complément Outlook", "Outlook-invoegtoepassing", "Outlook add-in"), t.s3("Chargement max.", "Max. laadtijd", "Max. load"), t.s3("Mesures", "Metingen", "Samples")}, rows))
+	}
+	rows = nil
+	for _, g := range a.GPU {
+		rows = append(rows, []string{g.Nom, g.Fabricant, g.Pilote, date(g.Date)})
+	}
+	if len(rows) > 0 {
+		s.Blocks = append(s.Blocks, report.TableBlock([]string{t.s3("Carte graphique", "Grafische kaart", "Graphics adapter"), t.s3("Éditeur", "Uitgever", "Provider"), t.s3("Pilote", "Stuurprogramma", "Driver"), "Date"}, rows))
+	}
+	rows = nil
+	for _, c := range a.Changements {
+		kind := t.s3("mise à jour", "update", "update")
+		if c.Type == "pilote" {
+			kind = t.s3("pilote", "stuurprogramma", "driver")
+		}
+		rows = append(rows, []string{date(c.Date), kind, c.Titre})
+	}
+	if len(rows) > 0 {
+		s.Blocks = append(s.Blocks, report.TableBlock([]string{"Date", "Type", t.s3("Changement", "Wijziging", "Change")}, rows))
+	}
+	return s
+}
+
+// Crashes produit le diagnostic réduit aux plantages d'applications
+// (commande « loupe crashes »).
+func Crashes(ctx context.Context, days int) *collect.Diagnosis {
+	env := &collect.Env{Ctx: ctx, Events: winutil.SystemEvents(), Reg: winutil.SystemRegistry(), Now: time.Now(), Admin: winutil.IsAdmin(), Days: days, WERDirs: collect.WERDirs()}
+	return collect.DiagnoseApps(env, rules.Builtin())
+}
+
+// CrashesOutcome construit le résultat de « loupe crashes ».
+func CrashesOutcome(d *collect.Diagnosis, lang string) *cli.Outcome {
+	t := tr{lang}
+	doc := &report.Document{Title: t.s3("Plantages d'applications", "Crashes van toepassingen", "Application crashes"),
+		Subtitle: t.s3(fmt.Sprintf("%d derniers jours", d.PeriodeJours), fmt.Sprintf("laatste %d dagen", d.PeriodeJours), fmt.Sprintf("last %d days", d.PeriodeJours))}
+	doc.Sections = append(doc.Sections, appsSection(t, d))
+	sum := []suite.Text{suite.T3(fmt.Sprintf("%d application(s) en plantage, %d en blocage", len(d.Applis.Plantages), len(d.Applis.Blocages)),
+		fmt.Sprintf("%d toepassing(en) gecrasht, %d vastgelopen", len(d.Applis.Plantages), len(d.Applis.Blocages)),
+		fmt.Sprintf("%d crashing application(s), %d hanging", len(d.Applis.Plantages), len(d.Applis.Blocages)))}
+	for i, c := range d.Conclusions {
+		if i >= 3 {
+			break
+		}
+		sum = append(sum, c.Title)
+	}
+	return &cli.Outcome{Status: Status(d), Summary: sum, Findings: d.Conclusions, Gaps: d.Lacunes, Data: d, Report: doc}
 }
 
 func procSection(t tr, d *collect.Diagnosis) report.Section {

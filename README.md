@@ -12,6 +12,7 @@ Double-clic sur `loupe.exe` : interface graphique (FR / NL / EN). En ligne de co
 
 ```bat
 loupe.exe diagnose [--minutes 0|1|5] [--days 30|90] [--out dossier] [--lang fr|nl|en]
+loupe.exe crashes --days 30        plantages d'applications, Office, GPU, corrélation mises à jour
 loupe.exe compare avant\result.json apres\result.json
 ```
 

@@ -18,6 +18,7 @@ type Diagnosis struct {
 	Session      Logon           `json:"session"`
 	BSOD         BSOD            `json:"bsod"`
 	Fiabilite    Reliability     `json:"fiabilite"`
+	Applis       Apps            `json:"applis"`
 	Conso        Procs           `json:"conso"`
 	Energie      Power           `json:"energie"`
 	Conclusions  []suite.Finding `json:"conclusions"`
@@ -373,7 +374,8 @@ type Env struct {
 	SampleInterval time.Duration
 	ArtefactDir    string // dossier des pièces jointes (powercfg)
 	TempDir        string
-	Debugger       string // chemin de cdb.exe/kd.exe s'il est présent
+	Debugger       string   // chemin de cdb.exe/kd.exe s'il est présent
+	WERDirs        []string // dossiers ReportArchive/ReportQueue de WER
 	Progress       func(pct int, label string)
 
 	gaps []suite.Gap
